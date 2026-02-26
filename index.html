@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> GoMobile | Պրեմիում Էլեկտրոնիկա</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        /* --- DEAL OF THE DAY --- */
+        .deal-banner {
+            max-width: 1400px; margin: 20px auto; padding: 0 15px;
+        }
+        .deal-card {
+            background: linear-gradient(135deg, #111 0%, #222 100%);
+            border-radius: 15px; padding: 25px; display: flex; align-items: center;
+            justify-content: space-between; border-left: 6px solid var(--primary-color);
+            color: white; gap: 30px;
+        }
+        .deal-info h2 { font-size: 1.8rem; color: var(--primary-color); margin-bottom: 5px; }
+        .deal-info p { color: #aaa; margin-bottom: 15px; }
+        
+        .timer-box { display: flex; gap: 10px; margin-bottom: 15px; }
+        .timer-unit { 
+            background: #333; padding: 10px; border-radius: 8px; 
+            text-align: center; min-width: 60px; border: 1px solid #444;
+        }
+        .timer-unit span { display: block; font-size: 1.2rem; font-weight: 800; color: var(--primary-color); }
+        .timer-unit label { font-size: 0.6rem; text-transform: uppercase; color: #888; }
+
+        @media (max-width: 768px) {
+            .deal-card { flex-direction: column; text-align: center; }
+            .timer-box { justify-content: center; }
+        }
+        /* --- BADGES & DISCOUNTS --- */
+        .badge {
+            position: absolute; top: 10px; left: 10px;
+            padding: 4px 10px; border-radius: 4px;
+            color: white; font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+            z-index: 10;
+        }
+        .badge-sale { background: #ff4444; }
+        .badge-new { background: var(--primary-color); color: black; }
+        .badge-hot { background: #ff8c00; }
+
+        .old-price {
+            text-decoration: line-through;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-right: 8px;
+        }
+        .sale-price { color: #ff4444 !important; }
+        :root {
+            --primary-color: #32CD32;
+            --secondary-color: #228B22;
+            --bg-color: #f4f7f4;
+            --card-bg: #ffffff;
+            --text-main: #1a1c1a;
+            --text-muted: #616661;
+            --transition: 0.25s ease;
+        }
+
+        .dark-mode {
+            --bg-color: #080a08;
+            --card-bg: #121612;
+            --text-main: #e0e6e0;
+            --text-muted: #a0ada0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); transition: var(--transition); line-height: 1.5; }
+
+        /* --- HEADER --- */
+        header {
+            background: #111;
+            padding: 0.8rem 5%;
+            position: sticky; top: 0; z-index: 1000;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        .logo { font-size: 1.5rem; font-weight: 900; color: white; text-transform: uppercase; cursor: pointer; }
+        .logo span { color: var(--primary-color); }
+
+        .search-container { flex: 0.6; margin: 0 20px; }
+        #searchInput {
+            width: 100%; padding: 10px 20px; border-radius: 8px; border: 1px solid #333;
+            background: #1e1e1e; color: white; outline: none;
+        }
+
+        .nav-actions { display: flex; gap: 20px; align-items: center; color: white; }
+        .icon-btn { cursor: pointer; font-size: 1.2rem; transition: var(--transition); }
+        .icon-btn:hover { color: var(--primary-color); }
+
+        /* --- CATEGORIES --- */
+        .category-nav {
+            display: flex; justify-content: center; gap: 10px; padding: 15px;
+            background: white; border-bottom: 1px solid #ddd; sticky; top: 65px; z-index: 999;
+            overflow-x: auto; white-space: nowrap;
+        }
+        .cat-pill {
+            padding: 8px 18px; border-radius: 6px; background: #eee;
+            cursor: pointer; transition: var(--transition); font-weight: 600; font-size: 0.8rem;
+        }
+        .cat-pill.active { background: var(--primary-color); color: white; }
+
+        /* --- LAYOUT --- */
+        .main-container {
+            display: grid; grid-template-columns: 1fr 300px;
+            gap: 20px; max-width: 1400px; margin: 20px auto; padding: 0 15px;
+        }
+
+        /* --- PRODUCT GRID (ԽՏԱՑՎԱԾ) --- */
+        .products-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .product-card {
+            background: var(--card-bg); border-radius: 12px; overflow: hidden;
+            border: 1px solid rgba(0,0,0,0.08); display: flex; flex-direction: column;
+            transition: var(--transition); cursor: pointer; position: relative;
+        }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+
+        .image-container { height: 180px; padding: 15px; background: #fff; display: flex; align-items: center; justify-content: center; }
+        .product-card img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+        .card-info { padding: 12px; flex-grow: 1; }
+        .brand-label { font-size: 0.7rem; color: var(--secondary-color); font-weight: bold; }
+        .card-info h4 { font-size: 0.95rem; margin: 5px 0; height: 2.4em; overflow: hidden; }
+        .price-tag { font-size: 1.1rem; font-weight: 800; color: #000; }
+        .dark-mode .price-tag { color: var(--primary-color); }
+        
+        .buy-btn-small {
+            background: var(--primary-color); color: black; border: none;
+            padding: 8px; border-radius: 6px; cursor: pointer; font-weight: bold;
+            width: 100%; margin-top: 10px; font-size: 0.8rem;
+        }
+
+        /* --- SIDEBAR CART --- */
+        .sidebar-cart {
+            background: var(--card-bg); border-radius: 12px; padding: 20px;
+            height: fit-content; position: sticky; top: 130px; border: 1px solid rgba(0,0,0,0.1);
+        }
+
+        /* --- CONTACT BOX --- */
+        .contact-section { max-width: 1400px; margin: 40px auto; padding: 0 15px; }
+        .contact-box {
+            background: #111; color: white; border-radius: 15px; display: flex;
+            border-left: 5px solid var(--primary-color); overflow: hidden;
+        }
+        .contact-info { flex: 1; padding: 30px; }
+        .contact-form-box { flex: 1; padding: 30px; display: flex; gap: 10px; align-items: center; }
+        .contact-form-box input { flex: 1; padding: 12px; border-radius: 5px; border: none; outline: none; }
+
+        /* --- MODAL --- */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); display: none; justify-content: center;
+            align-items: center; z-index: 2000; padding: 15px;
+        }
+        .modal-content {
+            background: var(--card-bg); width: 100%; max-width: 800px;
+            border-radius: 15px; display: flex; overflow: hidden; position: relative;
+        }
+
+        @media (max-width: 850px) {
+            .main-container { grid-template-columns: 1fr; }
+            .contact-box { flex-direction: column; }
+            .modal-content { flex-direction: column; max-height: 90vh; overflow-y: auto; }
+        }
+        /* --- ANIMATIONS --- */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .product-card {
+            animation: fadeInUp 0.5s ease backwards;
+        }
+
+        /* Կոճակի «շնչող» էֆեկտ առաջարկի համար */
+        #deal-btn {
+            animation: pulse-green 2s infinite;
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(50, 205, 50, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(50, 205, 50, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(50, 205, 50, 0); }
+        }
+
+        /* Hover էֆեկտ զամբյուղի կոճակների համար */
+        .buy-btn-small:active {
+            transform: scale(0.95);
+        }
+
+        /* Սահուն անցում Dark Mode-ի համար */
+        body {
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo" onclick="location.reload()">Go<span>Mobile</span></div>
+    <div class="search-container">
+        <input type="text" id="searchInput" placeholder="Փնտրել ապրանք..." onkeyup="app.filter()">
+    </div>
+    <div class="nav-actions">
+        <i class="fas fa-moon icon-btn" onclick="app.toggleTheme()"></i>
+        <div class="icon-btn" style="position: relative;">
+            <i class="fas fa-shopping-cart"></i>
+            <span id="cart-count" style="position: absolute; top:-10px; right:-10px; background: var(--primary-color); color: black; font-size: 10px; padding: 2px 5px; border-radius: 50%; font-weight: bold;">0</span>
+        </div>
+    </div>
+</header>
+
+<nav class="category-nav" id="categoryNav"></nav>
+<div class="deal-banner">
+    <div class="deal-card">
+        <div class="deal-info">
+            <h2>🔥 Օրվա Գերառաջարկ</h2>
+            <p id="deal-product-name">Սպասեք...</p>
+            <div class="timer-box">
+                <div class="timer-unit"><span id="t-hours">00</span><label>Ժամ</label></div>
+                <div class="timer-unit"><span id="t-mins">00</span><label>Րոպե</label></div>
+                <div class="timer-unit"><span id="t-secs">00</span><label>Վայրկյան</label></div>
+            </div>
+            <button id="deal-btn" class="buy-btn-small" style="width: auto; padding: 12px 30px;">ԳՆԵԼ ՀԻՄԱ</button>
+        </div>
+        <div class="deal-image" style="max-height: 200px;">
+            <img id="deal-img" src="" style="max-height: 180px; filter: drop-shadow(0 0 15px rgba(50,205,50,0.3));">
+        </div>
+    </div>
+</div>
+<div class="main-container">
+    <main>
+        <div class="products-grid" id="productsGrid"></div>
+    </main>
+
+    <aside class="sidebar-cart">
+        <h3 style="margin-bottom: 15px;">🛒 Զամբյուղ</h3>
+        <ul id="cart-items" style="list-style: none; max-height: 400px; overflow-y: auto;"></ul>
+        <div style="margin-top: 15px; border-top: 2px solid var(--primary-color); padding-top: 15px;">
+            <div style="display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 15px;">
+                <span>Ընդհանուր՝</span> <span id="total-price">0</span> ֏
+            </div>
+            <button onclick="app.checkout()" style="width: 100%; padding: 12px; background: #111; color: var(--primary-color); border: 1px solid var(--primary-color); border-radius: 8px; cursor: pointer; font-weight: bold;">ԳՆԵԼ ՀԻՄԱ</button>
+        </div>
+    </aside>
+</div>
+
+<section class="contact-section">
+    <div class="contact-box">
+        <div class="contact-info">
+            <h2>Չգտա՞ք այն ինչ փնտրում էիք</h2>
+            <p>Մենք կարող ենք պատվիրել ցանկացած գաջեթ Ձեզ համար։</p>
+        </div>
+        <div class="contact-form-box">
+            <input type="text" id="c-phone" placeholder="+374 __ __ __ __">
+            <button onclick="app.sendContact()" style="padding: 12px 25px; background: var(--primary-color); border: none; border-radius: 5px; cursor: pointer; font-weight: bold;">ԿԱՊՆՎԵԼ</button>
+        </div>
+    </div>
+</section>
+
+<div class="modal" id="productModal" onclick="app.closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <div style="flex:1; background: white; padding: 20px; display: flex; align-items: center; justify-content: center;">
+            <img id="m-img" src="" style="max-width: 100%; max-height: 300px;">
+        </div>
+        <div style="flex:1; padding: 30px; display: flex; flex-direction: column; gap: 10px;">
+            <span id="m-brand" style="color: var(--primary-color); font-weight: bold;"></span>
+            <h2 id="m-name"></h2>
+            <p id="m-specs" style="font-size: 0.9rem; color: var(--text-muted);"></p>
+            <div id="m-price" style="font-size: 1.8rem; font-weight: bold;"></div>
+            
+            <div style="background: rgba(0,0,0,0.05); padding: 15px; border-radius: 10px; font-size: 0.85rem;">
+                <div style="display: flex; justify-content: space-between;"><span>12 ամիս՝</span> <b id="c12"></b></div>
+                <div style="display: flex; justify-content: space-between;"><span>24 ամիս՝</span> <b id="c24"></b></div>
+                <div style="display: flex; justify-content: space-between;"><span>36 ամիս՝</span> <b id="c36"></b></div>
+                <div style="display: flex; justify-content: space-between;"><span>48 ամիս՝</span> <b id="c48"></b></div>
+            </div>
+            
+            <button class="buy-btn-small" id="m-buy-btn" style="padding: 15px;">ԱՎԵԼԱՑՆԵԼ ԶԱՄԲՅՈՒՂ</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="checkoutModal" onclick="app.closeCheckout(event)">
+    <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 600px; flex-direction: column; padding: 30px;">
+        <h2 style="margin-bottom: 20px; border-bottom: 2px solid var(--primary-color); padding-bottom: 10px;">📦 Պատվերի ձևակերպում</h2>
+        <div id="order-summary-list" style="margin-bottom: 20px; max-height: 150px; overflow-y: auto; background: rgba(0,0,0,0.03); padding: 10px; border-radius: 8px;"></div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div style="display: flex; flex-direction: column; gap: 5px;">
+                <label style="font-size: 0.8rem; font-weight: bold;">Անուն Ազգանուն</label>
+                <input type="text" id="order-name" placeholder="Հայկ Սարգսյան" style="padding: 10px; border-radius: 5px; border: 1px solid #ddd;">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 5px;">
+                <label style="font-size: 0.8rem; font-weight: bold;">Հեռախոսահամար</label>
+                <input type="text" id="order-phone" placeholder="+374 __ __ __" style="padding: 10px; border-radius: 5px; border: 1px solid #ddd;">
+            </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 5px; margin-top: 15px;">
+            <label style="font-size: 0.8rem; font-weight: bold;">Առաքման հասցե</label>
+            <input type="text" id="order-address" placeholder="Քաղաք, փողոց, տուն/բնակարան" style="padding: 10px; border-radius: 5px; border: 1px solid #ddd;">
+        </div>
+        <div style="margin-top: 15px;">
+            <label style="font-size: 0.8rem; font-weight: bold;">Վճարման մեթոդ</label>
+            <select id="order-payment" style="width: 100%; padding: 10px; margin-top: 5px; border-radius: 5px; border: 1px solid #ddd;">
+                <option value="cash">Կանխիկ առաքման պահին</option>
+                <option value="card">Քարտով (Pos-տերմինալ)</option>
+                <option value="idram">Idram / Telcell</option>
+            </select>
+        </div>
+        <div style="margin-top: 25px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eee; padding-top: 15px;">
+            <div style="font-size: 1.2rem;">Ընդհանուր՝ <b id="final-total">0</b> ֏</div>
+            <button onclick="app.confirmOrder()" style="padding: 12px 30px; background: var(--primary-color); border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1rem;">ՀԱՍՏԱՏԵԼ</button>
+        </div>
+        <button onclick="document.getElementById('checkoutModal').style.display='none'" style="margin-top: 10px; background: none; border: none; color: #888; cursor: pointer; font-size: 0.8rem;">Չեղարկել</button>
+    </div>
+</div>
+
+<script>
+    const app = {
+        products: [
+            { id: 1, brand: "Apple", name: "iPhone 15 Pro Max", price: 585000, oldPrice: 610000, badge: "hot", cat: "Սմարթֆոններ", specs: "256GB, Blue Titanium", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTa6YKZhpTiMstGkNRy9wpE8bnv0BuHHBP70Q&s"},
+            { id: 2, brand: "Samsung", name: "Galaxy S24 Ultra", price: 495000, cat: "Սմարթֆոններ", specs: "512GB, Titanium Black", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTGl5TlDFmZ1IEgptbeEVIobB0aZMFUFpTuTw&s"},
+            { id: 3, brand: "Xiaomi", name: "Xiaomi 14 Ultra", price: 410000, oldPrice: 440000, badge: "sale", cat: "Սմարթֆոններ", specs: "512GB, 16GB RAM", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQVu8lcnyGeUuHlO7CkpZvhSuEaQwotKIKOZQ&s"},
+            { id: 4, brand: "Apple", name: "iPhone 13", price: 290000, badge: "new", cat: "Սմարթֆոններ", specs: "128GB, Midnight", img: "https://buy.am/media/image/f3/99/36/c524e4f4405350eb16bb131.webp"},
+            { id: 5, brand: "Google", name: "Pixel 8 Pro", price: 340000, cat: "Սմարթֆոններ", specs: "128GB, Bay Blue", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQp0tPOPs6x-cpWAnAXjKcA4knHTobs5NSGng&s"},
+            { id: 6, brand: "Nothing", name: "Nothing Phone (2)", price: 260000, badge: "new", cat: "Սմարթֆոններ", specs: "256GB, Glyph Interface", img: "https://m.media-amazon.com/images/I/71hsuRTQ29L._AC_UF894,1000_QL80_.jpg"},
+            { id: 7, brand: "Apple", name: "MacBook Air M2", price: 480000, oldPrice: 510000, badge: "sale", cat: "Նոթբուքներ", specs: "8GB RAM, 256GB SSD, Silver", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTSu_TPIIIWwPMWWq52P-vZ7NJI-q358U7BAw&s"},
+            { id: 8, brand: "Apple", name: "iPad Pro 12.9 M2", price: 520000, cat: "Պլանշետներ", specs: "128GB, Space Gray", img: "https://www.zigzag.am/media/catalog/product/cache/811d9bdbaebf1cf745388b9849057259/4/2/426514.jpg"},
+            { id: 9, brand: "Samsung", name: "Galaxy Tab S9 Ultra", price: 450000, badge: "hot", cat: "Պլանշետներ", specs: "256GB, S-Pen included", img: "https://i.ebayimg.com/images/g/mycAAeSwNmtnooxh/s-l1600.jpg"},
+            { id: 10, brand: "Apple", name: "AirPods Pro 2", price: 105000, cat: "Աուդիո", specs: "USB-C, MagSafe", img: "https://notebookcentre.am/wa-data/public/shop/products/66/70/7066/images/14263/14263.750@2x.jpg"},
+            { id: 11, brand: "Marshall", name: "Major IV", price: 65000, oldPrice: 75000, badge: "sale", cat: "Աուդիո", specs: "Wireless, 80+ Hours Battery", img: "https://m.media-amazon.com/images/I/61x4yN6eUVL._AC_UF1000,1000_QL80_.jpg"},
+            { id: 12, brand: "Sony", name: "WH-1000XM5", price: 155000, cat: "Աուդիո", specs: "Noise Cancelling, Black", img: "https://www.sony.com/image/6145c1d32e6ac8e63a46c912dc33c5bb?fmt=pjpeg&wid=330&bgcolor=FFFFFF&bgc=FFFFFF"},
+            { id: 13, brand: "JBL", name: "Charge 5", price: 72000, oldPrice: 85000, badge: "sale", cat: "Աուդիո", specs: "Waterproof, Portable Speaker", img: "https://m.media-amazon.com/images/I/61qMO3TS2RL.jpg"},
+            { id: 14, brand: "Sony", name: "PlayStation 5 Slim", price: 245000, cat: "Գաջեթներ", specs: "1TB SSD, Disk Edition", img: "https://m.media-amazon.com/images/I/51fM0CKG+HL._AC_UF1000,1000_QL80_.jpg"},
+            { id: 15, brand: "DJI", name: "Mini 4 Pro", price: 480000, badge: "hot", cat: "Գաջեթներ", specs: "RC-2 Controller, 4K HDR", img: "https://microless.com/cdn/products/d467e22f7ab8023f82fb4e03678d204c-hi.jpg"},
+            { id: 16, brand: "Apple", name: "Watch Series 9", price: 185000, oldPrice: 205000, badge: "sale", cat: "Գաջեթներ", specs: "45mm, Midnight Sport Band", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRW7PyfwsT-miM7LJOjYFGVxxh7I6m06cQhcw&s"},
+            { id: 17, brand: "Samsung", name: "Galaxy Watch 6", price: 115000, cat: "Գաջեթներ", specs: "44mm, Graphite", img: "https://cdn.storech.com/uploads/products/000/000/000/000/019/470/300_1692438963-watch-6-graphite-44mm-1.png"},
+            { id: 18, brand: "Apple", name: "MagSafe Charger", price: 22000, cat: "Աքսեսուարներ", specs: "15W Fast Charging", img: "https://relifetech.co.uk/cdn/shop/files/MagSafe-Wireless-Charger.webp?v=1733780370&width=940"},
+            { id: 19, brand: "Samsung", name: "25W Adapter", price: 8000, cat: "Աքսեսուարներ", specs: "Type-C, Original", img: "https://www.yerevanmobile.am/media/catalog/product/cache/07720dad39bc68bc6b838050c0f2e34d/9/1/91537_1_2.jpg"},
+            { id: 20, brand: "Anker", name: "PowerCore 20K", price: 28000, oldPrice: 35000, badge: "sale", cat: "Աքսեսուարներ", specs: "Power Delivery, 20000mAh", img: "https://cdn.shopify.com/s/files/1/0595/4034/0926/products/A1268013-Anker_325_Power_Bank_PowerCore_20K_5.png?v=1672389689"}
+        ],
+        cart: JSON.parse(localStorage.getItem('mobile_cart')) || [],
+        currentCat: 'Բոլորը',
+
+        init() { 
+            this.renderCategories(); 
+            this.renderProducts(); 
+            this.updateCartUI(); 
+            this.startDealTimer(); // Հիմա սա ճիշտ տեղում է
+        },
+        
+        startDealTimer() {
+            const dealProduct = this.products.find(p => p.badge === 'sale') || this.products[0];
+            document.getElementById('deal-product-name').innerText = dealProduct.name + " հատուկ գնով";
+            document.getElementById('deal-img').src = dealProduct.img;
+            document.getElementById('deal-btn').onclick = () => this.openModal(dealProduct.id);
+
+            const updateTimer = () => {
+                const now = new Date();
+                const endOfDay = new Date();
+                endOfDay.setHours(23, 59, 59, 999);
+                const diff = endOfDay - now;
+                const h = Math.floor(diff / 3600000);
+                const m = Math.floor((diff % 3600000) / 60000);
+                const s = Math.floor((diff % 60000) / 1000);
+                document.getElementById('t-hours').innerText = h.toString().padStart(2, '0');
+                document.getElementById('t-mins').innerText = m.toString().padStart(2, '0');
+                document.getElementById('t-secs').innerText = s.toString().padStart(2, '0');
+            };
+            setInterval(updateTimer, 1000);
+            updateTimer();
+        },
+
+        renderCategories() {
+            const nav = document.getElementById('categoryNav');
+            const cats = ['Բոլորը', ...new Set(this.products.map(p => p.cat))];
+            nav.innerHTML = cats.map(c => `<div class="cat-pill ${c === this.currentCat ? 'active' : ''}" onclick="app.setCat('${c}')">${c}</div>`).join('');
+        },
+
+        renderProducts() {
+            const grid = document.getElementById('productsGrid');
+            const term = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = this.products.filter(p => (this.currentCat === 'Բոլորը' || p.cat === this.currentCat) && (p.name.toLowerCase().includes(term) || p.brand.toLowerCase().includes(term)));
+            
+            grid.innerHTML = filtered.map((p, index) => {
+                const badgeHtml = p.badge ? `<div class="badge badge-${p.badge}">${p.badge}</div>` : '';
+                const priceHtml = p.oldPrice ? `<span class="old-price">${p.oldPrice.toLocaleString()} ֏</span><span class="price-tag sale-price">${p.price.toLocaleString()} ֏</span>` : `<span class="price-tag">${p.price.toLocaleString()} ֏</span>`;
+                
+                // Ավելացնում ենք animation-delay
+                return `
+                    <div class="product-card" onclick="app.openModal(${p.id})" style="animation-delay: ${index * 0.05}s">
+                        ${badgeHtml}
+                        <div class="image-container"><img src="${p.img}"></div>
+                        <div class="card-info">
+                            <span class="brand-label">${p.brand}</span>
+                            <h4>${p.name}</h4>
+                            <div style="margin-top:5px;">${priceHtml}</div>
+                            <button class="buy-btn-small" onclick="event.stopPropagation(); app.addToCart(${p.id})">Ավելացնել</button>
+                        </div>
+                    </div>`;
+            }).join('');
+        },
+
+        openModal(id) {
+            const p = this.products.find(x => x.id === id);
+            document.getElementById('m-img').src = p.img;
+            document.getElementById('m-brand').innerText = p.brand;
+            document.getElementById('m-name').innerText = p.name;
+            document.getElementById('m-specs').innerText = p.specs;
+            document.getElementById('m-price').innerText = p.price.toLocaleString() + " ֏";
+            document.getElementById('c12').innerText = Math.round(p.price / 12).toLocaleString() + " ֏";
+            document.getElementById('c24').innerText = Math.round(p.price / 24).toLocaleString() + " ֏";
+            document.getElementById('c36').innerText = Math.round(p.price / 36).toLocaleString() + " ֏";
+            document.getElementById('c48').innerText = Math.round(p.price / 48).toLocaleString() + " ֏";
+            document.getElementById('m-buy-btn').onclick = () => { this.addToCart(p.id); this.closeModal(null, true); };
+            document.getElementById('productModal').style.display = 'flex';
+        },
+
+        closeModal(e, force = false) { if (force || (e && e.target.id === 'productModal')) document.getElementById('productModal').style.display = 'none'; },
+        setCat(cat) { this.currentCat = cat; this.renderCategories(); this.renderProducts(); },
+        filter() { this.renderProducts(); },
+        addToCart(id) {
+            const p = this.products.find(x => x.id === id);
+            const exist = this.cart.find(x => x.id === id);
+            if(exist) exist.q++; else this.cart.push({...p, q: 1});
+            this.save();
+        },
+        remove(index) { this.cart.splice(index, 1); this.save(); },
+        updateCartUI() {
+            const list = document.getElementById('cart-items');
+            let total = 0, totalItems = 0;
+            list.innerHTML = this.cart.map((item, i) => {
+                total += item.price * item.q;
+                totalItems += item.q;
+                return `<li style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee; font-size:0.8rem;"><span>${item.name} (x${item.q})</span><b>${(item.price * item.q).toLocaleString()} <i class="fas fa-times" style="color:red; margin-left:8px; cursor:pointer;" onclick="app.remove(${i})"></i></b></li>`;
+            }).join('');
+            document.getElementById('total-price').innerText = total.toLocaleString();
+            document.getElementById('cart-count').innerText = totalItems;
+        },
+        save() { localStorage.setItem('mobile_cart', JSON.stringify(this.cart)); this.updateCartUI(); },
+        toggleTheme() { document.body.classList.toggle('dark-mode'); },
+        checkout() {
+            if(this.cart.length === 0) return alert("Զամբյուղը դատարկ է:");
+            document.getElementById('order-summary-list').innerHTML = this.cart.map(item => `<div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:5px;"><span>${item.name} x${item.q}</span><b>${(item.price * item.q).toLocaleString()} ֏</b></div>`).join('');
+            document.getElementById('final-total').innerText = document.getElementById('total-price').innerText;
+            document.getElementById('checkoutModal').style.display = 'flex';
+        },
+        confirmOrder() {
+            const name = document.getElementById('order-name').value;
+            if(!name || !document.getElementById('order-phone').value) return alert("Լրացրեք դաշտերը:");
+            confetti({ particleCount: 200, spread: 70, origin: { y: 0.6 } });
+            alert(`Շնորհակալություն, ${name}: Պատվերը գրանցված է:`);
+            this.cart = []; this.save();
+            document.getElementById('checkoutModal').style.display = 'none';
+        },
+        closeCheckout(e) { if(e.target.id === 'checkoutModal') e.target.style.display = 'none'; },
+        sendContact() {
+            const val = document.getElementById('c-phone').value;
+            if(!val) return alert("Մուտքագրեք համարը");
+            alert("Շնորհակալություն, մենք կզանգենք:");
+            document.getElementById('c-phone').value = "";
+        }
+    };
+
+    app.init();
+</script>
+</body>
+</html>
